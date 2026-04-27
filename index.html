@@ -351,7 +351,7 @@ tbody td{padding:10px 12px;font-size:13px;color:var(--g900);vertical-align:middl
 .t-empty{text-align:center;padding:40px;color:var(--g400);font-size:13px;}
 @media(min-width:768px){
   .r-wrap{padding:28px 32px;}
-  .r-kpis{grid-template-columns:repeat(5,1fr);gap:12px;}
+  .r-kpis{grid-template-columns:repeat(4,1fr);gap:12px;}
   .kpi-val{font-size:26px;}
 }
 </style>
@@ -572,7 +572,6 @@ tbody td{padding:10px 12px;font-size:13px;color:var(--g900);vertical-align:middl
       </div>
       <div class="r-kpis">
         <div class="kpi-card"><div class="kpi-val green" id="kpi-total">0</div><div class="kpi-lbl">Total de exames</div></div>
-        <div class="kpi-card"><div class="kpi-val blue" id="kpi-espera">—</div><div class="kpi-lbl">Espera média (entrada→pronto)</div></div>
         <div class="kpi-card"><div class="kpi-val amber" id="kpi-fila">—</div><div class="kpi-lbl">Fila média (pronto→início)</div></div>
         <div class="kpi-card"><div class="kpi-val purple" id="kpi-exame">—</div><div class="kpi-lbl">Duração média do exame</div></div>
         <div class="kpi-card"><div class="kpi-val" id="kpi-top" style="font-size:14px;margin-top:4px">—</div><div class="kpi-lbl">Médico mais ativo</div></div>
@@ -581,8 +580,8 @@ tbody td{padding:10px 12px;font-size:13px;color:var(--g900);vertical-align:middl
         <table>
           <thead><tr>
             <th>Paciente</th><th>Sala</th><th>Médico</th>
-            <th>Entrada</th><th>Pronto</th><th>Início</th><th>Término</th>
-            <th>T. Espera</th><th>T. Fila</th><th>T. Exame</th>
+            <th>Pronto</th><th>Início</th><th>Término</th>
+            <th>T. Fila</th><th>T. Exame</th>
           </tr></thead>
           <tbody id="r-tbody"></tbody>
         </table>
@@ -1023,14 +1022,12 @@ function renderReport(){
 
   // KPIs
   const avg=arr=>arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):null;
-  const esperas=data.map(r=>diffSec(r.tEntrada,r.tPronto)).filter(Boolean);
   const filas=data.map(r=>diffSec(r.tPronto,r.tInicio)).filter(Boolean);
   const exames=data.map(r=>diffSec(r.tInicio,r.tFim)).filter(Boolean);
   const dc={};data.forEach(r=>{if(r.medico)dc[r.medico]=(dc[r.medico]||0)+1;});
   const topDoc=Object.keys(dc).sort((a,b)=>dc[b]-dc[a])[0]||'—';
 
   document.getElementById('kpi-total').textContent=data.length;
-  document.getElementById('kpi-espera').textContent=fmtSec(avg(esperas));
   document.getElementById('kpi-fila').textContent=fmtSec(avg(filas));
   document.getElementById('kpi-exame').textContent=fmtSec(avg(exames));
   document.getElementById('kpi-top').textContent=topDoc==='—'?'—':topDoc.split(' ').slice(0,2).join(' ');
@@ -1038,7 +1035,7 @@ function renderReport(){
   // Table
   const tbody=document.getElementById('r-tbody');
   if(!data.length){
-    tbody.innerHTML='<tr><td colspan="10" class="t-empty">Nenhum exame registrado ainda</td></tr>';
+    tbody.innerHTML='<tr><td colspan="8" class="t-empty">Nenhum exame registrado ainda</td></tr>';
     return;
   }
   tbody.innerHTML=data.map(r=>{
@@ -1047,11 +1044,9 @@ function renderReport(){
       '<td><strong>'+escHtml(r.patient)+'</strong></td>'+
       '<td class="td-mono">'+escHtml(r.room)+'</td>'+
       '<td>'+escHtml(r.medico)+'</td>'+
-      '<td class="td-mono">'+escHtml(r.tEntrada||'—')+'</td>'+
       '<td class="td-mono">'+escHtml(r.tPronto||'—')+'</td>'+
       '<td class="td-mono">'+escHtml(r.tInicio||'—')+'</td>'+
       '<td class="td-mono">'+escHtml(r.tFim||'—')+'</td>'+
-      '<td><span class="td-chip green">'+fmtSec(sE)+'</span></td>'+
       '<td><span class="td-chip amber">'+fmtSec(sF)+'</span></td>'+
       '<td><span class="td-chip purple">'+fmtSec(sX)+'</span></td>'+
     '</tr>';
@@ -1074,10 +1069,9 @@ function exportCSV(){
   if(fMed) data=data.filter(r=>r.medico===fMed);
   if(fSala) data=data.filter(r=>r.room===fSala);
   if(fData) data=data.filter(r=>r.date===fData);
-  const hdr='Data,Paciente,Sala,Medico,Entrada,Pronto,Inicio,Termino,T.Espera,T.Fila,T.Exame\n';
+  const hdr='Data,Paciente,Sala,Medico,Pronto,Inicio,Termino,T.Fila,T.Exame\n';
   const rows=data.map(r=>{
-    return [r.date,r.patient,r.room,r.medico,r.tEntrada,r.tPronto,r.tInicio,r.tFim,
-      fmtSec(diffSec(r.tEntrada,r.tPronto)),
+    return [r.date,r.patient,r.room,r.medico,r.tPronto,r.tInicio,r.tFim,
       fmtSec(diffSec(r.tPronto,r.tInicio)),
       fmtSec(diffSec(r.tInicio,r.tFim))
     ].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',');
